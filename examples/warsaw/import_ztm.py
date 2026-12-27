@@ -1,4 +1,4 @@
-from collections.abc import Generator, Iterator
+from collections.abc import Generator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -268,7 +268,7 @@ class ImportZTM(impuls.Task):
         state: RouteParsingState,
         t: parser.Trip,
         unique_trip_id: str,
-    ) -> Iterator[StopTime]:
+    ) -> Generator[StopTime]:
         for idx, st in enumerate(t.stop_times):
             time = self.parse_time(st.time)
             pickup_type, drop_off_type = self.get_pickup_drop_off_types(st, state.route_id)
@@ -286,7 +286,7 @@ class ImportZTM(impuls.Task):
     def generate_calendar_exceptions(
         self,
         state: RouteParsingState,
-    ) -> Iterator[CalendarException]:
+    ) -> Generator[CalendarException]:
         for hierarchy in self.calendar_hierarchy:
             calendar_id = self.match_calendar_id(state.used_calendars, hierarchy.calendars)
             if calendar_id:

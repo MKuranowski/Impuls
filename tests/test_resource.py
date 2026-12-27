@@ -3,7 +3,7 @@ import json
 import os
 import unittest
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Generator, Iterable
 from datetime import datetime, timedelta, timezone
 from email.utils import format_datetime, parsedate_to_datetime
 from pathlib import Path
@@ -31,7 +31,7 @@ def read_all(it: Iterable[bytes]) -> bytes:
 
 
 class MockExceptionResource(MockResource):
-    def fetch(self, conditional: bool) -> Iterator[bytes]:
+    def fetch(self, conditional: bool) -> Generator[bytes]:
         yield b"Hello"
         raise OSError()
 

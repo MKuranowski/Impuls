@@ -5,7 +5,7 @@ import itertools
 import operator
 import os
 import unittest.mock
-from collections.abc import Generator, Iterable, Iterator, Mapping
+from collections.abc import Generator, Iterable, Mapping
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone, tzinfo
 from pathlib import Path
@@ -182,7 +182,7 @@ class MockResource(ConcreteResource):
         self.persistent_last_modified = fetch_time if persist_last_modified else None
         self.extra_metadata = extra_metadata
 
-    def fetch(self, conditional: bool) -> Iterator[bytes]:
+    def fetch(self, conditional: bool) -> Generator[bytes]:
         # cache_resources overwrites last_modified of the Resource.
         # in many tests, we want to substitute our own, newer last_modified.
         if self.persistent_last_modified is not None:

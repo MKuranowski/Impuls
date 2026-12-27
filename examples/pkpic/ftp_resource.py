@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Generator
 from datetime import datetime, timezone
 from ftplib import FTP_TLS
 
@@ -18,7 +18,7 @@ class PatchedFTP(FTP_TLS):
         resp = self.voidcmd(f"MDTM {filename}")
         return self.parse_ftp_mod_time(resp.partition(" ")[2])
 
-    def iter_binary(self, cmd: str, blocksize: int = 8192) -> Iterator[bytes]:
+    def iter_binary(self, cmd: str, blocksize: int = 8192) -> Generator[bytes, None, str]:
         # See the implementation of FTP.retrbinary. This is the same, but instead of
         # using the callback we just yield the data.
         self.voidcmd("TYPE I")
@@ -49,7 +49,7 @@ class FTPResource(ConcreteResource):
         self.username = username
         self.password = password
 
-    def fetch(self, conditional: bool) -> Iterator[bytes]:
+    def fetch(self, conditional: bool) -> Generator[bytes]:
         with PatchedFTP(FTP_URL, self.username, self.password) as ftp:
             ftp.prot_p()
 

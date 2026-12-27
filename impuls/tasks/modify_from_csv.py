@@ -3,7 +3,7 @@
 
 import csv
 from abc import abstractmethod
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -94,7 +94,7 @@ class ModifyFromCSV(Task):
         self.seen_ids.clear()
         self.missing_ids.clear()
 
-    def csv_rows(self, resource: ManagedResource) -> Iterator[tuple[int, Mapping[str, str]]]:
+    def csv_rows(self, resource: ManagedResource) -> Generator[tuple[int, Mapping[str, str]]]:
         """csv_rows generates all rows from the provided resource"""
         with resource.open_text(encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)

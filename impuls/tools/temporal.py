@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
 from datetime import date
 from math import inf
 from typing import Union, final, overload
@@ -123,7 +123,7 @@ class EmptyDateRange(_DateRangeABC):
     def len(self) -> float:
         return 0
 
-    def __iter__(self) -> Iterator[Date]:
+    def __iter__(self) -> Generator[Date]:
         yield from ()
 
     def __hash__(self) -> int:
@@ -220,7 +220,7 @@ class LeftUnboundedDateRange(_DateRangeABC):
     def len(self) -> float:
         return inf
 
-    def __iter__(self) -> Iterator[Date]:
+    def __iter__(self) -> Generator[Date]:
         d = self.end
         while True:
             yield d
@@ -324,7 +324,7 @@ class RightUnboundedDateRange(_DateRangeABC):
     def len(self) -> float:
         return inf
 
-    def __iter__(self) -> Iterator[Date]:
+    def __iter__(self) -> Generator[Date]:
         d = self.start
         while True:
             yield d
@@ -445,7 +445,7 @@ class BoundedDateRange(_DateRangeABC):
             self._cached_len = (self.end - self.start).days + 1
         return self._cached_len
 
-    def __iter__(self) -> Iterator[Date]:
+    def __iter__(self) -> Generator[Date]:
         d = self.start
         while d <= self.end:
             yield d

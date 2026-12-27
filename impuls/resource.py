@@ -214,7 +214,7 @@ class LocalResource(ConcreteResource):
         else:
             return False
 
-    def fetch(self, conditional: bool) -> Iterator[bytes]:
+    def fetch(self, conditional: bool) -> Generator[bytes]:
         with open(self.path, mode="rb", buffering=0) as f:
             stat = os.stat(f.fileno())
             current_last_modified = datetime.fromtimestamp(stat.st_mtime, timezone.utc)
@@ -302,7 +302,7 @@ class HTTPResource(ConcreteResource):
     def _do_request(self) -> requests.Response:
         return self.session.send(self.request.prepare(), stream=True)
 
-    def fetch(self, conditional: bool) -> Iterator[bytes]:
+    def fetch(self, conditional: bool) -> Generator[bytes]:
         # Set the conditional request headers
         assert isinstance(self.request.headers, dict)
         if conditional and self.etag is not None:
@@ -389,7 +389,7 @@ class ZippedResource(WrappedResource):
         self.file_name_in_zip = file_name_in_zip
         self.save_zip_in_memory = save_zip_in_memory
 
-    def fetch(self, conditional: bool) -> Iterator[bytes]:
+    def fetch(self, conditional: bool) -> Generator[bytes]:
         with (
             self.fetch_zip(conditional) as zip_buffer,
             ZipFile(zip_buffer) as zip,
@@ -544,7 +544,7 @@ class ManagedResource:
         encoding: str | None = None,
         errors: str | None = None,
         **csv_dict_reader_kwargs: Any,
-    ) -> Iterator[dict[str, str]]:
+    ) -> Generator[dict[str, str]]:
         """csv reads CSV records from the resource.
 
         File is opened in "r" mode, and if encoding and errors are not defined,

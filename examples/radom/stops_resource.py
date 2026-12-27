@@ -1,5 +1,5 @@
 import csv
-from collections.abc import Iterator
+from collections.abc import Generator
 from datetime import datetime, timezone
 from io import BytesIO, TextIOWrapper
 from typing import Any, cast
@@ -10,7 +10,7 @@ from impuls.resource import FETCH_CHUNK_SIZE, ConcreteResource
 
 
 class RadomStopsResource(ConcreteResource):
-    def fetch(self, conditional: bool) -> Iterator[bytes]:
+    def fetch(self, conditional: bool) -> Generator[bytes]:
         # Fetch stops from Radom's SOAP service
         self.fetch_time = datetime.now(timezone.utc)
         client = zeep.Client("http://rkm.mzdik.radom.pl/PublicService.asmx?WSDL")
