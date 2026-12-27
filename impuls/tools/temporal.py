@@ -633,7 +633,7 @@ def get_european_railway_schedule_revision(for_day: date | None = None) -> str:
     >>> get_european_railway_schedule_revision(date(2024, 12, 15))
     '2024-2025'
     """
-    for_day = for_day or date.today()  # noqa: DTZ011
+    for_day = for_day or date.today()
     base_year = for_day.year - 1
     if for_day.month == 12:
         # Calculate the change date - the day after the 2nd Saturday of december
