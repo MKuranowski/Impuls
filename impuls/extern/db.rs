@@ -50,8 +50,8 @@ pub fn open_for_save<P: AsRef<Path>>(p: P) -> rusqlite::Result<rusqlite::Connect
 
     c.execute_batch(concat!(
         "PRAGMA mmap_size = 4294967296;",
-        "PRAGMA cache_size = -262144;",
-        "PRAGMA temp_store = MEMORY;",
+        "PRAGMA cache_size = -12288;",
+        "PRAGMA temp_store = DEFAULT;",
         "PRAGMA query_only = ON;",
     ))?;
 
@@ -81,7 +81,7 @@ pub fn open_for_load<P: AsRef<Path>>(p: P) -> rusqlite::Result<rusqlite::Connect
         "PRAGMA cache_size = -262144;",
         "PRAGMA synchronous = OFF;",
         "PRAGMA journal_mode = MEMORY;",
-        "PRAGMA temp_store = MEMORY;",
+        "PRAGMA temp_store = DEFAULT;",
         "PRAGMA foreign_keys = ON;",
     ))?;
 
