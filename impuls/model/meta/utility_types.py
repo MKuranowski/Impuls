@@ -9,9 +9,51 @@ class TimePoint(timedelta):
     """TimePoint is an extension of datetime.timedelta to represent
     *seconds since noon minus 12 hours*.
 
-    The extension only provides ``__str__`` and :py:meth:`from_str` methods
-    to help with conversion between TimePoints and HH:MM:SS strings.
+    The extension provides ``__str__`` and :py:meth:`from_str` methods
+    to help with conversion between TimePoints and HH:MM:SS strings,
+    and preserves the ``TimePoint`` type across basic arithmetic operations.
     """
+
+    min: ClassVar["TimePoint"]  # pyright: ignore[reportIncompatibleVariableOverride]
+    max: ClassVar["TimePoint"]  # pyright: ignore[reportIncompatibleVariableOverride]
+    resolution: ClassVar["TimePoint"]  # pyright: ignore[reportIncompatibleVariableOverride]
+
+    @classmethod
+    def _from_timedelta(cls: type[Self], td: timedelta) -> Self:
+        return cls(days=td.days, seconds=td.seconds, microseconds=td.microseconds)
+
+    def __add__(self: Self, value: timedelta, /) -> Self:
+        res = super().__add__(value)
+        if res is NotImplemented:
+            return NotImplemented
+        return self._from_timedelta(res)
+
+    def __radd__(self: Self, value: timedelta, /) -> Self:
+        res = super().__radd__(value)
+        if res is NotImplemented:
+            return NotImplemented
+        return self._from_timedelta(res)
+
+    def __sub__(self: Self, value: timedelta, /) -> Self:
+        res = super().__sub__(value)
+        if res is NotImplemented:
+            return NotImplemented
+        return self._from_timedelta(res)
+
+    def __rsub__(self: Self, value: timedelta, /) -> Self:
+        res = super().__rsub__(value)
+        if res is NotImplemented:
+            return NotImplemented
+        return self._from_timedelta(res)
+
+    def __neg__(self: Self) -> Self:
+        return self._from_timedelta(super().__neg__())
+
+    def __pos__(self: Self) -> Self:
+        return self._from_timedelta(super().__pos__())
+
+    def __abs__(self: Self) -> Self:
+        return self._from_timedelta(super().__abs__())
 
     def __str__(self) -> str:
         """Converts the TimePoint to a GTFS-compliant string
@@ -46,6 +88,9 @@ class Date(date):
     The extension provides ``__str__`` and :py:meth:`from_ymd_str` methods to convert
     between dates and YYYY-MM-DD strings, and a few other helper functions.
     """
+
+    min: ClassVar["Date"]  # pyright: ignore[reportIncompatibleVariableOverride]
+    max: ClassVar["Date"]  # pyright: ignore[reportIncompatibleVariableOverride]
 
     SIGNALS_EXCEPTIONS: ClassVar["Date"]
     """A placeholder Date used in :py:class:`~impuls.model.Calendar` to indicate that
@@ -94,4 +139,10 @@ class Date(date):
         return self + timedelta(days=delta)
 
 
+TimePoint.min = TimePoint._from_timedelta(timedelta.min)
+TimePoint.max = TimePoint._from_timedelta(timedelta.max)
+TimePoint.resolution = TimePoint._from_timedelta(timedelta.resolution)
+
+Date.min = Date(date.min.year, date.min.month, date.min.day)
+Date.max = Date(date.max.year, date.max.month, date.max.day)
 Date.SIGNALS_EXCEPTIONS = Date(1111, 11, 11)
