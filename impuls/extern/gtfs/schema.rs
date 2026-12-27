@@ -191,7 +191,7 @@ pub const TABLES: &[Table<'static>] = &[
         parent_implication: None,
         has_extra_fields_json: true,
         filter_clause: "",
-        order_clause: " ORDER BY stop_id",
+        order_clause: " ORDER BY coalesce(parent_station, stop_id), location_type != 1, stop_id",
     },
     Table {
         sql_name: "fare_attributes",

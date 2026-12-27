@@ -2,7 +2,7 @@ from io import TextIOWrapper
 from typing import IO, AnyStr
 from zipfile import ZipFile
 
-from impuls.model import Agency, Calendar, Date, ExtraTableRow
+from impuls.model import Agency, Calendar, Date, ExtraTableRow, Stop
 from impuls.tasks import SaveGTFS
 from impuls.tools.testing_mocks import MockFile
 
@@ -294,6 +294,57 @@ class TestSaveGTFSWithExtraFiles(AbstractTestTask.Template):
                     "1,Hello,\r\n",
                     "2,World,\r\n",
                     "3,,\r\n",
+                ],
+            )
+
+
+class TestSaveGTFSParentStationsFirst(AbstractTestTask.Template):
+    db_name = None
+
+    def test(self) -> None:
+        self.runtime.db.create_many(
+            Stop,
+            (
+                Stop(
+                    id="FOO",
+                    name="Foo",
+                    lat=0.0,
+                    lon=0.0,
+                    location_type=Stop.LocationType.STATION,
+                ),
+                Stop(id="0001", name="Foo - Bay A", lat=0.0, lon=0.0, parent_station="FOO"),
+                Stop(id="0002", name="Foo - Bay B", lat=0.0, lon=0.0, parent_station="FOO"),
+            ),
+        )
+
+        with MockFile() as gtfs_path:
+            t = SaveGTFS(
+                headers={
+                    "stops.txt": (
+                        "stop_id",
+                        "stop_name",
+                        "stop_lat",
+                        "stop_lon",
+                        "location_type",
+                        "parent_station",
+                    ),
+                },
+                target=gtfs_path,
+                ensure_order=True,
+            )
+
+            t.execute(self.runtime)
+
+            with ZipFile(gtfs_path, mode="r") as gtfs, gtfs.open("stops.txt", "r") as f:
+                content = TextIOWrapper(f, "utf-8", newline="").readlines()
+
+            self.assertListEqual(
+                content,
+                [
+                    "stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station\r\n",
+                    "FOO,Foo,0.0,0.0,1,\r\n",
+                    "0001,Foo - Bay A,0.0,0.0,0,FOO\r\n",
+                    "0002,Foo - Bay B,0.0,0.0,0,FOO\r\n",
                 ],
             )
 
