@@ -29,6 +29,11 @@ class SaveGTFS(Task):
             "extra_file.txt": ("custom_column_1", "custom_column_2"),
         }
 
+    Prefix a column name with ASCII Escape (``\\x1B``) to read it from ``extra_fields_json``
+    instead of the standard column. For example, ``"\\x1Broute_type"`` writes the value of
+    ``extra_fields_json["route_type"]`` under the header ``route_type``. If the key is missing,
+    the field is empty; there is no fallback to the standard value.
+
     SaveGTFS doesn't validate the provided mapping, so the caller must ensure
     all required columns and files are provided.
 

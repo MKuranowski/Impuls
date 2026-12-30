@@ -87,9 +87,9 @@ impl<'a> ResolvedTable<'a> {
     /// The generated statement may have placeholders. Use [ResolvedTable::query] to actually
     /// execute this statement.
     ///
-    /// Extra columns (applied to all columns of extra tables) must match `[A-Za-z0-9_-]+`,
-    /// otherwise they are replaced by NULL. NULLs are also used for tables without
-    /// generic extra columns (see [Table::has_extra_fields_json]).
+    /// A leading ASCII Escape prevents a match with a standard column. Strip it only
+    /// for the JSON lookup and the output header. Extra columns are NULL for tables
+    /// without generic extra columns (see [Table::has_extra_fields_json]).
     fn select(&self, header: &[&str], options: SaveOptions) -> String {
         // SELECT columns
         let mut stmt = String::from("SELECT ");
@@ -104,7 +104,7 @@ impl<'a> ResolvedTable<'a> {
                 stmt.push_str("json_extract(");
                 stmt.push_str(json_fields_column);
                 stmt.push_str(",'$.");
-                push_json_key_object_path(&mut stmt, gtfs_column_name);
+                push_json_key_object_path(&mut stmt, output_column_name(gtfs_column_name));
                 stmt.push_str("')");
             } else {
                 stmt.push_str("NULL");
@@ -239,7 +239,7 @@ pub fn save_table_to_writer(
     let mut rows = table.query(&mut select)?;
 
     // Dump header
-    writer.write_record(header)?;
+    writer.write_record(header.iter().map(|name| output_column_name(name)))?;
 
     // Dump rows
     while let Some(row) = rows.next()? {
@@ -266,6 +266,10 @@ pub fn save_table_to_writer(
 
     writer.flush()?;
     Ok(())
+}
+
+fn output_column_name(name: &str) -> &str {
+    name.strip_prefix('\x1B').unwrap_or(name)
 }
 
 /// Escapes an arbitrary JSON object key into a SQLite's JSON objectlabel, which can be embedded
@@ -353,6 +357,40 @@ mod tests {
         );
 
         Ok(())
+    }
+
+    #[test]
+    fn test_override_standard_column() {
+        let db = rusqlite::Connection::open_in_memory().expect("open test database");
+        db.execute_batch(concat!(
+            "CREATE TABLE routes (route_id TEXT PRIMARY KEY, type INTEGER, extra_fields_json TEXT);",
+            r#"INSERT INTO routes VALUES ('A', 3, '{"route_type":"702"}'), ('B', 3, '{}');"#,
+        ))
+        .expect("create test routes");
+
+        for (column, expected) in [
+            ("route_type", "route_id,route_type\r\nA,3\r\nB,3\r\n"),
+            ("\x1Broute_type", "route_id,route_type\r\nA,702\r\nB,\r\n"),
+        ] {
+            let mut writer = csv::WriterBuilder::new()
+                .terminator(csv::Terminator::CRLF)
+                .from_writer(Vec::new());
+            save_table_to_writer(
+                &db,
+                &mut writer,
+                ResolvedTable::new("routes.txt"),
+                &["route_id", column],
+                SaveOptions {
+                    ensure_order: true,
+                    ..Default::default()
+                },
+            )
+            .expect("save routes");
+            assert_eq!(
+                str::from_utf8(writer.get_ref()).expect("save must write valid UTF-8"),
+                expected,
+            );
+        }
     }
 
     #[test]
